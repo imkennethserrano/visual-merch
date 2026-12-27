@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Visual Merch">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Visual Merch</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f4f4f2;--ink:#111;--mut:#777;--line:#ddd;--card:#fff;--red:#ff3b30;--ok:#1f9d55}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.screen{display:none;min-height:100vh;padding:0 16px 40px}
+.screen.on{display:block}
+header.bar{display:flex;align-items:center;gap:10px;padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);margin-bottom:14px}
+header.bar h1{font-size:17px;margin:0;flex:1;letter-spacing:.04em;text-transform:uppercase}
+button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:var(--ink);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+button.sm{padding:8px 12px;font-size:14px}
+button:disabled{opacity:.35}
+.menu{display:grid;gap:12px;margin-top:20px}
+.menu button{padding:22px;text-align:left;font-size:18px;background:var(--card);color:var(--ink);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.menu button small{color:var(--mut);font-weight:400;font-size:13px}
+.menu button.off{opacity:.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+input[type=search],input[type=text]{width:100%;font:inherit;padding:13px;border:1px solid var(--ink);border-radius:10px;background:#fff}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
+.row{display:flex;gap:10px;align-items:center}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.thumb{width:48px;height:48px;border-radius:8px;background:#e6e6e3;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:11px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;font-size:14px}
+.item .t span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo{aspect-ratio:1/1;max-height:300px;width:100%;border-radius:14px;background:#e6e6e3;display:flex;align-items:center;justify-content:center;color:#999;overflow:hidden;position:relative}
+.photo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.tag{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;margin:0 6px 6px 0;background:#e6e6e3}
+.tag.red{background:var(--red);color:#fff}.tag.dark{background:var(--ink);color:#fff}.tag.ok{background:var(--ok);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.neg{color:var(--red);font-weight:700}
+#reader{width:100%;border-radius:14px;overflow:hidden;background:#000;display:none;margin-bottom:12px}
+.msg{color:var(--mut);font-size:14px;margin:8px 0}
+.warn{color:#b45309}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:14px}
+.kv div:nth-child(odd){color:var(--mut);text-transform:uppercase;font-size:12px;letter-spacing:.05em;padding-top:2px}
+.hdr-ref{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<!-- MENÚ -->
+<section id="s-menu" class="screen on">
+  <header class="bar"><h1>Visual Merch</h1><button class="ghost sm" onclick="go('datos')">Datos</button></header>
+  <div id="menuStatus" class="msg"></div>
+  <div class="menu">
+    <button onclick="go('scan')">Visual <small>Escanear y ver piezas</small></button>
+    <button class="off" disabled>Money Mapping <small>Próximamente</small></button>
+    <button class="off" disabled>Zonas <small>Próximamente</small></button>
+    <button class="off" disabled>Limpieza <small>Próximamente</small></button>
+  </div>
+</section>
+
+<!-- DATOS -->
+<section id="s-datos" class="screen">
+  <header class="bar"><button class="ghost sm" onclick="go('menu')">‹</button><h1>Datos</h1></header>
+  <div class="card">
+    <p style="margin-top:0">Carga el archivo <b>datos_app.csv</b>. Se guarda solo en este teléfono y no se sube a ningún servidor.</p>
+    <input type="file" id="file" accept=".csv,text/csv,text/plain">
+    <p id="loadMsg" class="msg"></p>
+  </div>
+  <div class="card"><div id="dataInfo" class="msg"></div>
+    <button class="ghost sm" onclick="clearData()">Borrar datos del teléfono</button></div>
+</section>
+
+<!-- ESCANEO -->
+<section id="s-scan" class="screen">
+  <header class="bar"><button class="ghost sm" onclick="stopScan();go('menu')">‹</button><h1>Escanea para empezar</h1></header>
+  <div id="reader"></div>
+  <div class="row" style="margin-bottom:10px">
+    <button id="btnCam" onclick="toggleScan()" style="flex:1">Abrir cámara</button>
+  </div>
+  <input type="search" id="q" placeholder="Buscar por referencia, código o nombre" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
+  <div id="scanMsg" class="msg"></div>
+  <div id="results"></div>
+  <h2>Últimos escaneos</h2>
+  <div id="recent" class="card"></div>
+</section>
+
+<!-- FICHA -->
+<section id="s-ficha" class="screen">
+  <header class="bar"><button class="ghost sm" onclick="back()">‹</button><h1 id="fRef"></h1></header>
+  <div class="photo" id="fPhoto"></div>
+  <div style="margin-top:12px"><div id="fTags"></div><div id="fName" style="font-size:20px;font-weight:700"></div></div>
+  <div class="row" style="margin:12px 0"><button style="flex:1" disabled title="Próximamente">Añadir a zona (+)</button><button class="ghost" onclick="go('info')">Info</button></div>
+  <h2>Existencias por talla</h2>
+  <div class="card"><table id="fSizes"></table></div>
+  <h2 id="fUseTitle">Piezas que puedes usar</h2>
+  <div class="card" id="fUse"></div>
+</section>
+
+<!-- INFO -->
+<section id="s-info" class="screen">
+  <header class="bar"><button class="ghost sm" onclick="back()">‹</button><h1>Información</h1></header>
+  <div class="card"><div class="kv" id="iKv"></div></div>
+  <p class="msg">Precio, oferta e importe vendido se agregan cuando tengamos el reporte de ventas.</p>
+</section>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ANT=['0-3','3-6','6-9','9-12','12-24','24+'];
+
+/* ---------- Navegación ---------- */
+let current='menu', prev='menu', lastFicha=null;
+function go(n){
+  if(n==='info'||n==='ficha'){ }
+  prev=current; current=n;
+  document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));
+  $('#s-'+n).classList.add('on'); window.scrollTo(0,0);
+  if(n==='datos') renderDataInfo();
+  if(n==='scan') renderRecent();
+}
+function back(){ go(current==='info'?'ficha':(prev==='ficha'?'scan':prev)); }
+
+/* ---------- Almacenamiento (IndexedDB) ---------- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('vm',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})}
+async function idbSet(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite').objectStore('kv').put(v,k);t.onsuccess=()=>res();t.onerror=()=>rej(t.error)})}
+async function idbDel(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite').objectStore('kv').delete(k);t.onsuccess=()=>res();t.onerror=()=>rej(t.error)})}
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"') q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+
+/* ---------- Datos ---------- */
+let REFS=new Map(), BARRAS=new Map(), MODELOS=new Map(), META=null;
+const normRef=s=>String(s||'').toUpperCase().replace(/\s+/g,'');
+const normBar=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+
+function buildIndex(csvText,meta){
+  const rows=parseCSV(csvText); const h=rows.shift(); const ix={}; h.forEach((c,i)=>ix[c.trim()]=i);
+  ['referencia','barra','talla','cantidad'].forEach(c=>{ if(!(c in ix)) throw new Error('Falta la columna '+c)});
+  const g=(r,c)=>(ix[c]!=null?(r[ix[c]]||'').trim():'');
+  REFS=new Map();BARRAS=new Map();MODELOS=new Map();
+  for(const r of rows){
+    if(r.length<4) continue;
+    const ref=g(r,'referencia')||(g(r,'barra')?'S/R '+g(r,'barra'):''); if(!ref) continue;
+    let o=REFS.get(ref);
+    if(!o){
+      o={ref,desc:g(r,'descripcion'),marca:g(r,'marca'),genero:g(r,'genero'),cat:g(r,'categoria'),sub:g(r,'subcategoria'),
+         modelo:g(r,'modelo'),nCol:parseInt(g(r,'n_colores_modelo'))||1,mono:g(r,'monoproducto')==='SI',colorCod:g(r,'codigo_color'),
+         tallas:[],total:0,antMax:-1,antSC:false,barras:[]};
+      REFS.set(ref,o);
+      if(o.modelo){ if(!MODELOS.has(o.modelo)) MODELOS.set(o.modelo,[]); MODELOS.get(o.modelo).push(o) }
+    }
+    const cant=parseInt(g(r,'cantidad'))||0, talla=g(r,'talla')||'-', bar=g(r,'barra');
+    o.tallas.push({talla,cant,bar}); o.total+=cant;
+    if(bar){ o.barras.push(bar); BARRAS.set(normBar(bar),o) }
+    const a=g(r,'antiguedad'); const k=ANT.indexOf(a); if(k>o.antMax&&cant>0)o.antMax=k; if(a==='SC')o.antSC=true;
+  }
+  META=meta||null;
+}
+function antLabel(o){return o.antMax>=0?ANT[o.antMax]+' meses*':(o.antSC?'SC':'—')}
+
+async function loadSaved(){
+  try{
+    const d=await idbGet('data');
+    if(d&&d.csv){ buildIndex(d.csv,{fecha:d.fecha,nombre:d.nombre}); }
+  }catch(e){ console.warn(e) }
+  renderMenuStatus();
+}
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  $('#loadMsg').textContent='Leyendo...'; $('#loadMsg').className='msg';
+  try{
+    const csv=await f.text(); buildIndex(csv,{fecha:new Date().toISOString(),nombre:f.name});
+    await idbSet('data',{csv,fecha:META.fecha,nombre:f.name});
+    $('#loadMsg').textContent='Listo: '+REFS.size+' referencias cargadas.';
+    renderDataInfo(); renderMenuStatus();
+  }catch(err){ $('#loadMsg').textContent='Error: '+err.message; $('#loadMsg').className='msg warn' }
+});
+async function clearData(){
+  if(!confirm('¿Borrar los datos guardados en este teléfono?')) return;
+  await idbDel('data'); REFS=new Map();BARRAS=new Map();MODELOS=new Map();META=null;
+  localStorage.removeItem('vm_recent'); renderDataInfo(); renderMenuStatus();
+}
+function renderDataInfo(){
+  $('#dataInfo').innerHTML=REFS.size?('Cargado: <b>'+esc(META&&META.nombre||'')+'</b><br>'+REFS.size+' referencias · '+BARRAS.size+' códigos de barras'):'Todavía no hay datos cargados.';
+}
+function renderMenuStatus(){
+  $('#menuStatus').innerHTML=REFS.size?'':'<span class="warn">Primero carga los datos en el botón “Datos”.</span>';
+}
+
+/* ---------- Búsqueda ---------- */
+function find(q){
+  q=q.trim(); if(!q) return [];
+  const nb=normBar(q), nr=normRef(q);
+  if(/^\d{8,14}$/.test(q.replace(/\s/g,''))){ const o=BARRAS.get(nb); return o?[o]:[] }
+  const out=[]; const words=q.toUpperCase().split(/\s+/).filter(Boolean);
+  const exact=REFS.get(q)||[...REFS.values()].find(o=>normRef(o.ref)===nr);
+  if(exact) return [exact];
+  for(const o of REFS.values()){
+    const hay=(o.ref+' '+o.desc+' '+o.marca).toUpperCase();
+    const hayR=normRef(o.ref);
+    if(hayR.includes(nr)||words.every(w=>hay.includes(w))){ out.push(o); if(out.length>=40) break }
+  }
+  return out;
+}
+$('#q').addEventListener('input',()=>{ const v=$('#q').value; if(v.trim().length<2){$('#results').innerHTML='';$('#scanMsg').textContent='';return} showResults(find(v),v) });
+$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const r=find($('#q').value); if(r.length===1) openFicha(r[0]); else showResults(r,$('#q').value); $('#q').blur() }});
+function showResults(list,q){
+  if(!REFS.size){ $('#scanMsg').innerHTML='<span class="warn">No hay datos cargados.</span>'; return }
+  $('#scanMsg').textContent=list.length?'':'Sin resultados para “'+q+'”.';
+  $('#results').innerHTML='<div class="card">'+list.map(itemHTML).join('')+'</div>';
+  if(!list.length) $('#results').innerHTML='';
+}
+function itemHTML(o){
+  return '<div class="item" onclick="openRef(\''+esc(o.ref).replace(/'/g,"\\'")+'\')"><div class="thumb">'+imgTag(o)+'</div><div class="t"><b>'+esc(o.ref)+'</b><span>'+esc(o.desc)+'</span></div><span style="font-size:13px">'+o.total+' uds</span></div>';
+}
+function imgTag(o){
+  const safe=encodeURIComponent(o.ref);
+  return '<img loading="lazy" src="fotos/'+safe+'.jpg" onerror="this.remove()" alt="">';
+}
+function openRef(ref){ const o=REFS.get(ref); if(o) openFicha(o) }
+
+/* ---------- Recientes ---------- */
+function pushRecent(ref){
+  let r=[]; try{r=JSON.parse(localStorage.getItem('vm_recent')||'[]')}catch(e){}
+  r=[ref,...r.filter(x=>x!==ref)].slice(0,10); try{localStorage.setItem('vm_recent',JSON.stringify(r))}catch(e){}
+}
+function renderRecent(){
+  let r=[]; try{r=JSON.parse(localStorage.getItem('vm_recent')||'[]')}catch(e){}
+  const list=r.map(x=>REFS.get(x)).filter(Boolean);
+  $('#recent').innerHTML=list.length?list.map(itemHTML).join(''):'<span class="msg">Aún no has escaneado nada.</span>';
+}
+
+/* ---------- Ficha ---------- */
+function openFicha(o){
+  stopScan(); lastFicha=o; pushRecent(o.ref);
+  $('#fRef').textContent=o.ref;
+  $('#fPhoto').innerHTML='Sin foto<img src="fotos/'+encodeURIComponent(o.ref)+'.jpg" onerror="this.remove()" alt="" style="position:absolute;inset:0">';
+  let tags='';
+  if(o.mono) tags+='<span class="tag dark">MONOPRODUCTO · '+o.nCol+' colores</span>';
+  if(o.antMax>=4) tags+='<span class="tag red">Antigüedad '+ANT[o.antMax]+'*</span>';
+  if(o.tallas.some(t=>t.cant<0)) tags+='<span class="tag red">Stock negativo</span>';
+  if(o.total<=0) tags+='<span class="tag">Sin existencia</span>';
+  $('#fTags').innerHTML=tags;
+  $('#fName').textContent=o.desc||o.ref;
+  const tl=[...o.tallas].sort((a,b)=>String(a.talla).localeCompare(String(b.talla),undefined,{numeric:true}));
+  $('#fSizes').innerHTML='<tr><th>Talla</th><th style="text-align:right">Uds</th></tr>'+tl.map(t=>'<tr><td>'+esc(t.talla)+'</td><td class="n'+(t.cant<0?' neg':'')+'">'+t.cant+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td class="n"><b>'+o.total+'</b></td></tr>';
+  // Piezas que puedes usar
+  const mismos=(MODELOS.get(o.modelo)||[]).filter(x=>x.ref!==o.ref&&x.total>0);
+  let rel=mismos.slice(0,12), titulo='Otros colores del mismo modelo';
+  let html='';
+  if(rel.length) html+='<div class="msg" style="margin-top:0">'+titulo+'</div>'+rel.map(itemHTML).join('');
+  const ids=new Set([o.ref,...rel.map(x=>x.ref)]);
+  const afines=[...REFS.values()].filter(x=>!ids.has(x.ref)&&x.total>0&&x.marca===o.marca&&x.genero===o.genero&&x.sub===o.sub&&o.sub).sort((a,b)=>b.total-a.total).slice(0,10);
+  if(afines.length) html+='<div class="msg">Misma marca, género y subcategoría</div>'+afines.map(itemHTML).join('');
+  $('#fUse').innerHTML=html||'<span class="msg">No hay piezas relacionadas con stock.</span>';
+  // Info
+  $('#iKv').innerHTML=[['Ref',o.ref],['Desc',o.desc],['Marca',o.marca||'—'],['Género',o.genero||'—'],['Categoría',o.cat],['Subcat.',o.sub],['Uds',o.total],['Antigüedad',antLabel(o)],['Colores modelo',o.nCol],['Código barra',o.barras[0]||'—']].map(([k,v])=>'<div>'+k+'</div><div>'+esc(v)+'</div>').join('');
+  go('ficha');
+}
+
+/* ---------- Escáner ---------- */
+let scanner=null, scanning=false, libPromise=null;
+function loadLib(){
+  if(window.Html5Qrcode) return Promise.resolve();
+  if(libPromise) return libPromise;
+  libPromise=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=res;s.onerror=()=>{libPromise=null;rej(new Error('No se pudo cargar el lector. Revisa tu conexión.'))};document.head.appendChild(s)});
+  return libPromise;
+}
+async function toggleScan(){ scanning?stopScan():startScan() }
+async function startScan(){
+  if(!REFS.size){ $('#scanMsg').innerHTML='<span class="warn">Primero carga los datos.</span>'; return }
+  $('#scanMsg').textContent='Abriendo cámara...';
+  try{
+    await loadLib();
+    $('#reader').style.display='block';
+    scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.CODE_128],verbose:false});
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},onScan,()=>{});
+    scanning=true; $('#btnCam').textContent='Cerrar cámara'; $('#scanMsg').textContent='Apunta al código de barras.';
+  }catch(e){
+    $('#reader').style.display='none'; scanning=false; $('#btnCam').textContent='Abrir cámara';
+    $('#scanMsg').innerHTML='<span class="warn">'+esc(e.message||e)+'</span><br>Si Safari pidió permiso y lo negaste, actívalo en Ajustes > Safari > Cámara.';
+  }
+}
+let lastCode='',lastT=0;
+function onScan(code){
+  const now=Date.now(); if(code===lastCode&&now-lastT<2500) return; lastCode=code;lastT=now;
+  const o=BARRAS.get(normBar(code));
+  if(o){ if(navigator.vibrate)navigator.vibrate(60); openFicha(o) }
+  else $('#scanMsg').innerHTML='<span class="warn">Código '+esc(code)+' no está en los datos.</span>';
+}
+async function stopScan(){
+  if(scanner&&scanning){ try{await scanner.stop()}catch(e){} try{scanner.clear()}catch(e){} }
+  scanning=false; scanner=null; $('#reader').style.display='none'; $('#btnCam').textContent='Abrir cámara';
+}
+
+/* ---------- Inicio ---------- */
+loadSaved();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}) }
+</script>
+</body>
+</html>
